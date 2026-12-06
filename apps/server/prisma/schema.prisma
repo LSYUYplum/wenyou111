@@ -1,0 +1,370 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  REVIEWER
+  ADMIN
+}
+
+enum WorkStatus {
+  DRAFT
+  PENDING
+  PUBLISHED
+  REJECTED
+  OFFLINE
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+  PASSWORD
+  COLLAB
+}
+
+enum NodeType {
+  DIALOGUE
+  CHOICE
+  CONDITION
+  ENDING
+  ITEM
+  TIME
+  ACHIEVEMENT
+  TRANSITION
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CollaboratorRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+enum ReportStatus {
+  OPEN
+  HANDLED
+  REJECTED
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  passwordHash  String
+  nickname      String
+  avatar        String?
+  bio           String?
+  role          Role     @default(USER)
+  emailVerified Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  works         Work[]
+  saves         Save[]
+  comments      Comment[]
+  followsOut    Follow[] @relation("follower")
+  followsIn     Follow[] @relation("following")
+  collections   Collection[]
+  notifications Notification[]
+  reports       Report[]
+}
+
+model Work {
+  id                        String     @id @default(cuid())
+  authorId                  String
+  author                    User       @relation(fields: [authorId], references: [id])
+  title                     String
+  cover                     String?
+  description               String?
+  tags                      String[]   @default([])
+  category                  String?
+  status                    WorkStatus @default(DRAFT)
+  visibility                Visibility @default(PUBLIC)
+  accessPassword            String?
+  defaultOpacityFigure      Int        @default(100)
+  defaultOpacityBackground  Int        @default(100)
+  defaultOpacityDialog      Int        @default(85)
+  theme                     String     @default("gray")
+  version                   Int        @default(1)
+  createdAt                 DateTime   @default(now())
+  updatedAt                 DateTime   @updatedAt
+
+  chapters       Chapter[]
+  nodes          Node[]
+  characters     Character[]
+  backgrounds    Background[]
+  audios         Audio[]
+  cgs            Cg[]
+  variables      Variable[]
+  endings        Ending[]
+  achievements   Achievement[]
+  items          Item[]
+  collaborators  Collaborator[]
+  comments       Comment[]
+  collections    Collection[]
+  saves          Save[]
+  reviews        ReviewQueue[]
+  snapshots      Snapshot[]
+  stats          WorkStat[]
+}
+
+model Chapter {
+  id              String  @id @default(cuid())
+  workId          String
+  work            Work    @relation(fields: [workId], references: [id], onDelete: Cascade)
+  title           String
+  orderIndex      Int     @default(0)
+  unlockCondition Json?
+}
+
+model Node {
+  id           String   @id @default(cuid())
+  workId       String
+  work         Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  chapterId    String?
+  type         NodeType @default(DIALOGUE)
+  title        String?
+  orderIndex   Int      @default(0)
+  conditions   Json?
+  effects      Json?
+  nextNodeId   String?
+  isEnding     Boolean  @default(false)
+  endingId     String?
+  lockedBy     String?
+  lockedAt     DateTime?
+
+  dialogues    Dialogue[]
+  choices      Choice[]
+}
+
+model Dialogue {
+  id            String   @id @default(cuid())
+  nodeId        String
+  node          Node     @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  orderIndex    Int      @default(0)
+  speakerId     String?
+  text          String
+  conditionText Json?
+  expression    String?
+  backgroundId  String?
+  bgmId         String?
+  sfxId         String?
+  effect        String?
+  transition    String?
+  variableHint  Json?
+}
+
+model Choice {
+  id           String  @id @default(cuid())
+  nodeId       String
+  node         Node    @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  orderIndex   Int     @default(0)
+  text         String
+  condition    Json?
+  effects      Json?
+  targetNodeId String?
+}
+
+model Variable {
+  id           String  @id @default(cuid())
+  workId       String
+  work         Work    @relation(fields: [workId], references: [id], onDelete: Cascade)
+  key          String
+  type         String  @default("number")
+  defaultValue Json
+  scope        String  @default("global")
+}
+
+model Character {
+  id          String   @id @default(cuid())
+  workId      String
+  work        Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  name        String
+  avatar      String?
+  description String?
+  expressions Expression[]
+}
+
+model Expression {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  name        String
+  image       String
+}
+
+model Background {
+  id     String @id @default(cuid())
+  workId String
+  work   Work   @relation(fields: [workId], references: [id], onDelete: Cascade)
+  name   String
+  url    String
+}
+
+model Audio {
+  id     String @id @default(cuid())
+  workId String
+  work   Work   @relation(fields: [workId], references: [id], onDelete: Cascade)
+  name   String
+  url    String
+  kind   String @default("bgm")
+}
+
+model Cg {
+  id              String @id @default(cuid())
+  workId          String
+  work            Work   @relation(fields: [workId], references: [id], onDelete: Cascade)
+  name            String
+  url             String
+  unlockCondition Json?
+}
+
+model Ending {
+  id          String @id @default(cuid())
+  workId      String
+  work        Work   @relation(fields: [workId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  image       String?
+  condition   Json?
+}
+
+model Achievement {
+  id          String @id @default(cuid())
+  workId      String
+  work        Work   @relation(fields: [workId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  icon        String?
+  condition   Json?
+}
+
+model Item {
+  id          String @id @default(cuid())
+  workId      String
+  work        Work   @relation(fields: [workId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  icon        String?
+  effect      Json?
+}
+
+model Collaborator {
+  id     String           @id @default(cuid())
+  workId String
+  work   Work             @relation(fields: [workId], references: [id], onDelete: Cascade)
+  userId String
+  role   CollaboratorRole @default(EDITOR)
+}
+
+model Save {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  workId    String
+  work      Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  slot      Int
+  name      String?
+  state     Json
+  checksum  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, workId, slot])
+}
+
+model ReviewQueue {
+  id         String       @id @default(cuid())
+  workId     String
+  work       Work         @relation(fields: [workId], references: [id], onDelete: Cascade)
+  status     ReviewStatus @default(PENDING)
+  reviewerId String?
+  note       String?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  workId    String
+  work      Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  parentId  String?
+  content   String
+  status    String   @default("ok")
+  createdAt DateTime @default(now())
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  targetType String
+  targetId   String
+  reporterId String
+  reporter   User         @relation(fields: [reporterId], references: [id])
+  reason     String
+  status     ReportStatus @default(OPEN)
+  handledBy  String?
+  createdAt  DateTime     @default(now())
+}
+
+model Follow {
+  id          String @id @default(cuid())
+  followerId  String
+  follower    User   @relation("follower", fields: [followerId], references: [id])
+  followingId String
+  following   User   @relation("following", fields: [followingId], references: [id])
+
+  @@unique([followerId, followingId])
+}
+
+model Collection {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+  workId String
+  work   Work   @relation(fields: [workId], references: [id], onDelete: Cascade)
+  group  String @default("default")
+
+  @@unique([userId, workId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  type      String
+  title     String
+  content   String?
+  relatedId String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Snapshot {
+  id        String   @id @default(cuid())
+  workId    String
+  work      Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  version   Int
+  data      Json
+  createdBy String
+  createdAt DateTime @default(now())
+}
+
+model WorkStat {
+  id        String   @id @default(cuid())
+  workId    String
+  work      Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  date      DateTime @default(now())
+  playCount Int      @default(0)
+  data      Json?
+}
