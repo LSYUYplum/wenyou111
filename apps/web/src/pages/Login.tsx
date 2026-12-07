@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../api/client';
 import { useAuthStore } from '../store/auth';
 
 export default function Login() {
@@ -16,28 +15,37 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
     try {
+      // 这里的 URL 和 Key 就是你之前配置的
+      const url = isLogin 
+        ? 'https://izrnujxktewxcjobfqe.supabase.co/auth/v1/token?grant_type=password'
+        : 'https://izrnujxktewxcjobfqe.supabase.co/auth/v1/signup';
+      
+      const payload = isLogin 
+        ? { email, password } 
+        : { email, password, data: { nickname } };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': 'sb_publishable_KEEf-fVcWT9ikxLAu_5-6A_5KK85vWR' // 你的 Publishable Key
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.msg || data.message || '操作失败');
+
       if (isLogin) {
-        // Supabase 登录
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        
-        // 保存登录状态
-        setAuth(data.session?.access_token || '', {
-          id: data.user?.id || '',
-          email: data.user?.email || '',
-          nickname: data.user?.user_metadata?.nickname || '玩家',
+        // 登录成功，保存状态并跳转
+        setAuth(data.access_token, {
+          id: data.user.id,
+          email: data.user.email,
+          nickname: data.user.user_metadata?.nickname || '玩家',
           role: 'USER'
         });
         navigate('/');
       } else {
-        // Supabase 注册
-        const { data, error } = await supabase.auth.signUp({ 
-          email, 
-          password, 
-          options: { data: { nickname } } 
-        });
-        if (error) throw error;
-        
         alert('注册成功，请直接登录！');
         setIsLogin(true);
       }
