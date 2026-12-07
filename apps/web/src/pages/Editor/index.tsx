@@ -1,67 +1,69 @@
 // apps/web/src/pages/Editor/index.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { VNProject, Node, createDefaultProject } from '../../types';
 import { StorageManager } from '../../utils/storage';
+import { ImageUtils } from '../../utils/image';
 import '../../styles/editor.css';
 
 export default function EditorPage() {
   const [project, setProject] = useState<VNProject>(() => StorageManager.loadProject() || createDefaultProject());
   const [currentNodeId, setCurrentNodeId] = useState<string>('node_start');
-  const [historyStack, setHistoryStack] = useState<VNProject[]>([]); // 功能11：撤销栈
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const currentNode = project.chapters[0].nodes.find(n => n.nodeId === currentNodeId);
 
-  // 功能12：自动保存
-  useEffect(() => {
-    StorageManager.autoSaveProject(project);
-  }, [project]);
+  useEffect(() => { StorageManager.autoSaveProject(project); }, [project]);
 
-  // 辅助函数：带历史记录的更新
-  const updateProject = (updater: (draft: VNProject) => void) => {
-    setHistoryStack(prev => [...prev, project]); // 存入历史
-    const newProject = JSON.parse(JSON.stringify(project));
-    updater(newProject);
-    setProject(newProject);
+  const updateNodeData = (field: keyof Node['content'], value: any) => {
+    setProject(prev => {
+      const newProject = JSON.parse(JSON.stringify(prev));
+      const targetNode = newProject.chapters[0].nodes.find((n: Node) => n.nodeId === currentNodeId);
+      if (targetNode) targetNode.content = { ...targetNode.content, [field]: value };
+      return newProject;
+    });
   };
 
-  // 功能11：撤销
-  const handleUndo = () => {
-    if (historyStack.length > 0) {
-      const previous = historyStack[historyStack.length - 1];
-      setProject(previous);
-      setHistoryStack(prev => prev.slice(0, -1));
+  // 功能53：处理导入 JSON
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      StorageManager.importProjectJSON(file, (err, data) => {
+        if (err) alert('导入失败');
+        else {
+          setProject(data!);
+          setCurrentNodeId(data!.chapters[0].nodes[0].nodeId);
+          alert('导入成功！');
+        }
+      });
     }
   };
 
-  // 功能14：剧本一键导入切分
-  const handleImportScript = () => {
-    const text = prompt("请输入剧本内容，换行将自动切分为独立节点：");
-    if (!text) return;
-    updateProject(draft => {
-      const lines = text.split('\n').filter(l => l.trim());
-      lines.forEach(line => {
-        draft.chapters[0].nodes.push({
-          nodeId: `node_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-          type: 'dialogue',
-          content: { speaker: '旁白', avatar: null, text: line.trim(), isRichText: false, effects: { shake: false, filter: null } },
-          nextNodeId: null, choices: [], overrides: { dialogOpacity: null }
-        });
+  // 功能51：处理上传背景图片
+  const handleUploadBg = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const base64 = await ImageUtils.compressAndEncode(file);
+      setProject(prev => {
+        const newProject = JSON.parse(JSON.stringify(prev));
+        newProject.assets.backgrounds.push({ id: `bg_${Date.now()}`, url: base64 });
+        return newProject;
       });
-    });
+    }
   };
 
   return (
     <div className="editor-layout">
       <header className="editor-header">
-        <div style={{ fontWeight: 'bold' }}>文游工坊 <span style={{fontSize:'12px', color:'#999'}}>系统一</span></div>
-        <div>
-          <button onClick={handleUndo} disabled={historyStack.length === 0}>撤销</button>
-          <button onClick={handleImportScript}>导入剧本切分</button>
+        <div style={{ fontWeight: 'bold' }}>文游工坊</div>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <input type="file" accept=".json" onChange={handleImport} style={{ display: 'none' }} id="import-json" />
+          <label htmlFor="import-json" style={{ padding: '6px 12px', background: '#eee', borderRadius: '4px', cursor: 'pointer' }}>导入 JSON</label>
+          <button onClick={() => StorageManager.exportProjectJSON(project)}>导出 JSON</button>
         </div>
       </header>
 
       <main className="editor-main">
-        {/* 功能1：左侧剧情树 */}
+        {/* 左侧剧情树 */}
         <aside className="sidebar-left">
           <h3>第一章</h3>
           {project.chapters[0].nodes.map(node => (
@@ -71,69 +73,44 @@ export default function EditorPage() {
           ))}
           <button onClick={() => {
             const id = `node_${Date.now()}`;
-            updateProject(d => { d.chapters[0].nodes.push({ nodeId: id, type: 'dialogue', content: { speaker: '旁白', avatar: null, text: '', isRichText: false, effects: { shake: false, filter: null } }, nextNodeId: null, choices: [], overrides: { dialogOpacity: null } }); });
+            setProject(prev => {
+              const newProject = JSON.parse(JSON.stringify(prev));
+              newProject.chapters[0].nodes.push({ nodeId: id, type: 'dialogue', content: { speaker: '旁白', avatar: null, text: '', isRichText: false, effects: { shake: false, filter: null } }, nextNodeId: null, choices: [], overrides: { dialogOpacity: null } });
+              return newProject;
+            });
             setCurrentNodeId(id);
           }}>+ 新建节点</button>
         </aside>
 
-        {/* 功能2-8：中间画布配置 */}
+        {/* 中间画布 */}
         <section className="canvas-area">
           {currentNode && (
             <div>
-              {/* 功能2：基础文本 */}
+              <div className="form-group">
+                <label>说话人</label>
+                <input className="form-control" value={currentNode.content.speaker} onChange={(e) => updateNodeData('speaker', e.target.value)} />
+              </div>
               <div className="form-group">
                 <label>文本内容</label>
-                <textarea className="form-control" value={currentNode.content.text} onChange={(e) => {
-                  updateProject(d => {
-                    const n = d.chapters[0].nodes.find(x => x.nodeId === currentNodeId);
-                    if (n) n.content.text = e.target.value;
-                  });
-                }} />
-              </div>
-
-              {/* 功能3：条件跳转 */}
-              <div className="form-group">
-                <label>下一步跳转</label>
-                <select className="form-control" value={currentNode.nextNodeId || ''} onChange={(e) => {
-                  updateProject(d => {
-                    const n = d.chapters[0].nodes.find(x => x.nodeId === currentNodeId);
-                    if (n) n.nextNodeId = e.target.value;
-                  });
-                }}>
-                  <option value="">无</option>
-                  {project.chapters[0].nodes.map(n => <option key={n.nodeId} value={n.nodeId}>{n.nodeId}</option>)}
-                </select>
-              </div>
-
-              {/* 功能6、7：选项系统 */}
-              <div className="form-group">
-                <label>选项分支（功能6、7）</label>
-                {currentNode.choices.map((c, idx) => (
-                  <div key={idx} style={{ display: 'flex', gap: '5px', marginBottom: '5px' }}>
-                    <input className="form-control" placeholder="选项文案" value={c.text} onChange={(e) => {
-                      updateProject(d => {
-                        const n = d.chapters[0].nodes.find(x => x.nodeId === currentNodeId);
-                        if (n) n.choices[idx].text = e.target.value;
-                      });
-                    }} />
-                    <input className="form-control" placeholder="条件(如 v_1>50)" value={c.condition || ''} onChange={(e) => {
-                      updateProject(d => {
-                        const n = d.chapters[0].nodes.find(x => x.nodeId === currentNodeId);
-                        if (n) n.choices[idx].condition = e.target.value;
-                      });
-                    }} />
-                  </div>
-                ))}
-                <button onClick={() => {
-                  updateProject(d => {
-                    const n = d.chapters[0].nodes.find(x => x.nodeId === currentNodeId);
-                    if (n) n.choices.push({ text: '新选项', nextNodeId: '', condition: '' });
-                  });
-                }}>+ 添加选项</button>
+                <textarea className="form-control" value={currentNode.content.text} onChange={(e) => updateNodeData('text', e.target.value)} />
               </div>
             </div>
           )}
         </section>
+
+        {/* 功能51：右侧素材面板 */}
+        <aside className="sidebar-right" style={{ width: '300px', background: '#fff', borderLeft: '1px solid #e1e4e8', padding: '15px', overflowY: 'auto' }}>
+          <h3>素材库</h3>
+          <div style={{ marginTop: '15px' }}>
+            <label style={{ display: 'block', marginBottom: '10px', fontWeight: 'bold' }}>背景图管理</label>
+            <input type="file" accept="image/*" onChange={handleUploadBg} />
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '10px' }}>
+              {project.assets.backgrounds.map((bg, i) => (
+                <img key={i} src={bg.url} alt="bg" style={{ width: '80px', height: '45px', objectFit: 'cover', borderRadius: '4px' }} />
+              ))}
+            </div>
+          </div>
+        </aside>
       </main>
     </div>
   );
