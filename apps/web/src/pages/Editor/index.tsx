@@ -156,7 +156,7 @@ export default function EditorPage() {
           )}
         </section>
 
-        <aside className="sidebar-right" style={{ width: '300px', background: '#fff', borderLeft: '1px solid #e1e4e8', padding: '15px', overflowY: 'auto' }}>
+        <aside className="sidebar-right" style={{ background: '#fff', borderLeft: '1px solid #e1e4e8', padding: '15px', overflowY: 'auto' }}>
           <h3>素材库</h3>
           <div style={{ marginBottom: '20px', paddingBottom: '15px', borderBottom: '1px solid #eee' }}>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>上传背景</label>
