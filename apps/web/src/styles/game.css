@@ -1,0 +1,102 @@
+/* apps/web/src/styles/game.css */
+body {
+  margin: 0;
+  overflow: hidden; /* 防止出现滚动条 */
+}
+
+.game-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 背景层 */
+.bg-layer {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-size: cover;
+  background-position: center;
+  z-index: 1;
+}
+
+/* 功能16：底部磨砂对话框 */
+.dialogue-box {
+  position: relative;
+  z-index: 10;
+  width: 90%;
+  max-width: 1000px;
+  min-height: 160px;
+  margin-bottom: 30px;
+  margin-bottom: calc(30px + env(safe-area-inset-bottom)); /* 功能55：适配手机底部安全区 */
+  padding: 30px;
+  background: rgba(20, 20, 20, 0.75); /* 极简半透明黑底 */
+  backdrop-filter: blur(10px); /* 磨砂玻璃效果 */
+  border-radius: 8px; /* 极简微圆角 */
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  color: #eee;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.speaker-name {
+  position: absolute;
+  top: -15px;
+  left: 20px;
+  background: #333;
+  color: #fff;
+  padding: 4px 15px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.dialogue-text {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 1px;
+}
+
+/* 功能22：选项悬浮面板 */
+.choice-overlay {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.choice-btn {
+  background: rgba(255, 255, 255, 0.9);
+  color: #333;
+  border: 1px solid #ccc;
+  padding: 15px 40px;
+  font-size: 16px;
+  border-radius: 30px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.choice-btn:hover {
+  background: #fff;
+  transform: scale(1.05);
+  box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+}
+
+/* 功能28：震动特效 */
+.screen-shake {
+  animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+@keyframes shake {
+  10%, 90% { transform: translate3d(-2px, 0, 0); }
+  20%, 80% { transform: translate3d(4px, 0, 0); }
+  30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
+  40%, 60% { transform: translate3d(8px, 0, 0); }
+}
