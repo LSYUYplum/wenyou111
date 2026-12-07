@@ -81,69 +81,69 @@ export default function EditorPage() {
                 <label>说话人</label>
                 <input className="form-control" value={currentNode.content.speaker} onChange={(e) => updateNodeData('speaker', e.target.value)} />
               </div>
-              
               <div className="form-group">
                 <label>文本内容</label>
                 <textarea className="form-control" value={currentNode.content.text} onChange={(e) => updateNodeData('text', e.target.value)} />
               </div>
-
               <div className="form-group">
-                <label>变量调整 (格式: 变量名:数值，如 理智值:-5)</label>
-                <input 
-                  className="form-control" 
-                  placeholder="例如：理智值:-5，好感度:+10"
-                  value={currentNode.variableChange || ''}
-                  onChange={(e) => updateNodeData('variableChange', e.target.value)} 
-                />
+                <label>下一步跳转 (直接相连)</label>
+                <select className="form-control" value={currentNode.nextNodeId || ''} onChange={(e) => {
+                  setProject(prev => {
+                    const newProject = JSON.parse(JSON.stringify(prev));
+                    const target = newProject.chapters[0].nodes.find((n: Node) => n.nodeId === currentNodeId);
+                    if (target) target.nextNodeId = e.target.value || null;
+                    return newProject;
+                  });
+                }}>
+                  <option value="">【结束本段/等待选项/触发结局】</option>
+                  {project.chapters[0].nodes.map(n => (
+                    <option key={n.nodeId} value={n.nodeId}>跳转到: {n.content.text ? n.content.text.substring(0, 8) + '...' : '空节点'}</option>
+                  ))}
+                </select>
               </div>
-
+              <div className="form-group">
+                <label>变量调整 (格式: 变量名:数值)</label>
+                <input className="form-control" placeholder="例如：理智值:-5" value={currentNode.variableChange || ''} onChange={(e) => updateNodeData('variableChange', e.target.value)} />
+              </div>
               <div className="form-group">
                 <label>背景音乐 (BGM)</label>
-                <select 
-                  className="form-control" 
-                  value={currentNode.bgmUrl || ''}
-                  onChange={(e) => updateNodeData('bgmUrl', e.target.value)}
-                >
-                  <option value="">无/保持当前</option>
+                <select className="form-control" value={currentNode.bgmUrl || ''} onChange={(e) => updateNodeData('bgmUrl', e.target.value)}>
+                  <option value="">保持当前/无</option>
                   {project.assets.bgms.map((bgm: any, i: number) => (
                     <option key={i} value={bgm.url}>{bgm.name || `音乐 ${i + 1}`}</option>
                   ))}
                 </select>
               </div>
-
               <div className="form-group">
-                <label>场景背景 (当前节点覆盖)</label>
-                <select 
-                  className="form-control" 
-                  value={currentNode.backgroundUrl || ''}
-                  onChange={(e) => updateNodeData('backgroundUrl', e.target.value)}
-                >
+                <label>场景背景</label>
+                <select className="form-control" value={currentNode.backgroundUrl || ''} onChange={(e) => updateNodeData('backgroundUrl', e.target.value)}>
                   <option value="">默认背景</option>
                   {project.assets.backgrounds.map((bg: any, i: number) => (
                     <option key={i} value={bg.url}>背景 {i + 1}</option>
                   ))}
                 </select>
               </div>
-
               <div className="form-group">
-                <label>选项分支</label>
+                <label>选项分支系统</label>
                 {currentNode.choices.map((c, idx) => (
-                  <div key={idx} style={{ display: 'flex', gap: '5px', marginBottom: '5px' }}>
+                  <div key={idx} style={{ display: 'flex', gap: '5px', marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px dashed #ccc' }}>
                     <input className="form-control" placeholder="选项文案" value={c.text} onChange={(e) => {
-                      const newC = [...currentNode.choices];
-                      newC[idx].text = e.target.value;
-                      updateNodeData('choices', newC);
+                      const newC = [...currentNode.choices]; newC[idx].text = e.target.value; updateNodeData('choices', newC);
                     }} />
                     <input className="form-control" placeholder="条件(如 理智值>50)" value={c.condition || ''} onChange={(e) => {
-                      const newC = [...currentNode.choices];
-                      newC[idx].condition = e.target.value;
-                      updateNodeData('choices', newC);
+                      const newC = [...currentNode.choices]; newC[idx].condition = e.target.value; updateNodeData('choices', newC);
                     }} />
+                    <select className="form-control" value={c.nextNodeId || ''} onChange={(e) => {
+                      const newC = [...currentNode.choices]; newC[idx].nextNodeId = e.target.value; updateNodeData('choices', newC);
+                    }}>
+                      <option value="">选择跳转目标...</option>
+                      {project.chapters[0].nodes.map(n => (
+                        <option key={n.nodeId} value={n.nodeId}>{n.nodeId}</option>
+                      ))}
+                    </select>
                   </div>
                 ))}
-                <button onClick={() => {
-                  updateNodeData('choices', [...currentNode.choices, { text: '新选项', nextNodeId: '', condition: '' }]);
-                }} style={{ marginTop: '10px', cursor: 'pointer' }}>+ 添加选项</button>
+                <button onClick={() => updateNodeData('choices', [...currentNode.choices, { text: '新选项', nextNodeId: '', condition: '' }])} style={{ marginTop: '10px', cursor: 'pointer' }}>+ 添加选项</button>
               </div>
             </div>
           )}
@@ -151,17 +151,10 @@ export default function EditorPage() {
 
         <aside className="sidebar-right" style={{ width: '300px', background: '#fff', borderLeft: '1px solid #e1e4e8', padding: '15px', overflowY: 'auto' }}>
           <h3>素材库</h3>
-          
           <div style={{ marginBottom: '20px', paddingBottom: '15px', borderBottom: '1px solid #eee' }}>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>上传背景</label>
             <input type="file" accept="image/*" onChange={handleUploadBg} />
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '10px' }}>
-              {project.assets.backgrounds.map((bg: any, i: number) => (
-                <img key={i} src={bg.url} alt="bg" style={{ width: '80px', height: '45px', objectFit: 'cover', borderRadius: '4px' }} />
-              ))}
-            </div>
           </div>
-
           <div style={{ marginBottom: '20px', paddingBottom: '15px', borderBottom: '1px solid #eee' }}>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>上传 BGM</label>
             <input type="file" accept="audio/*" onChange={async (e) => {
@@ -178,13 +171,7 @@ export default function EditorPage() {
                 reader.readAsDataURL(file);
               }
             }} />
-            <ul style={{ paddingLeft: '20px', marginTop: '10px', fontSize: '14px' }}>
-              {project.assets.bgms.map((bgm: any, i: number) => (
-                <li key={i}>{bgm.name}</li>
-              ))}
-            </ul>
           </div>
-
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>全局变量系统</label>
             <button onClick={() => {
@@ -197,21 +184,10 @@ export default function EditorPage() {
                 });
               }
             }} style={{ padding: '4px 8px', cursor: 'pointer', marginBottom: '10px' }}>+ 新建变量</button>
-            <div style={{ fontSize: '14px', color: '#666' }}>
-              {project.variables.map(v => (
-                <div key={v.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
-                  <span>{v.name}</span>
-                  <span>初始: {v.initialValue}</span>
-                </div>
-              ))}
-            </div>
           </div>
         </aside>
       </main>
-
-      {showEndingModal && (
-        <EndingManager project={project} onUpdate={setProject} onClose={() => setShowEndingModal(false)} />
-      )}
+      {showEndingModal && <EndingManager project={project} onUpdate={setProject} onClose={() => setShowEndingModal(false)} />}
     </div>
   );
 }
