@@ -43,7 +43,7 @@ body {
   box-shadow: 0 4px 20px rgba(0,0,0,0.3);
   color: #eee;
   line-height: 1.6;
-  transition: background-color 0.2s ease; /* 透明度切换动画 */
+  transition: background-color 0.2s ease;
 }
 
 /* 说话人名字标签 */
@@ -107,7 +107,7 @@ body {
   40%, 60% { transform: translate3d(8px, 0, 0); }
 }
 
-/* --- 系统三新增样式 --- */
+/* --- 系统三样式 --- */
 
 /* 功能37：色弱模式（全局灰度滤镜） */
 .theme-colorblind {
@@ -125,7 +125,7 @@ body {
   z-index: 10;
 }
 
-/* 右上角菜单按钮（呼出设置面板） */
+/* 右上角菜单按钮 */
 .top-right-menu {
   position: absolute;
   top: 20px; right: 20px;
@@ -137,7 +137,7 @@ body {
 }
 .top-right-menu:hover { opacity: 1; }
 
-/* 功能32：设置面板样式 */
+/* 功能32：设置面板/游戏菜单通用样式 */
 .settings-panel {
   position: absolute;
   top: 50%; left: 50%;
@@ -149,10 +149,44 @@ body {
   z-index: 100;
   width: 400px;
   box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  backdrop-filter: blur(10px);
+  cursor: default;
 }
 
 .setting-item {
-  margin-bottom: 15px;
+  margin-bottom: 20px;
 }
-.setting-item label { display: block; margin-bottom: 5px; }
-.setting-item input[type="range"] { width: 100%; }
+.setting-item label { display: block; margin-bottom: 8px; color: #ccc; }
+.setting-item input[type="range"] { width: 100%; cursor: pointer; }
+
+
+/* --- 系统四样式（HUD 悬浮状态栏） --- */
+
+.hud-container {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 20;
+  color: white;
+  pointer-events: none; /* 穿透点击，不干扰剧情推进 */
+  font-family: sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hud-item {
+  background: rgba(0, 0, 0, 0.4);
+  padding: 8px 16px;
+  border-radius: 8px;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  border: 1px solid rgba(255,255,255,0.1);
+  font-size: 14px;
+}
+
+.hud-item.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
