@@ -16,6 +16,7 @@ import '../../styles/game.css';
 function GameContent() {
   const [project] = useState<VNProject | null>(StorageManager.loadProject());
   const [isTyping, setIsTyping] = useState(false);
+  // 扩展了 'ending' 面板
   const [activePanel, setActivePanel] = useState<'none' | 'settings' | 'menu' | 'history' | 'collection' | 'ending'>('none');
   const [historyLogs, setHistoryLogs] = useState<{nodeId: string, speaker: string, text: string}[]>([]);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -27,12 +28,13 @@ function GameContent() {
 
   useEffect(() => {
     if (currentNode) {
+      // 1. 记录历史
       setHistoryLogs(prev => {
         if (prev.length > 0 && prev[prev.length - 1].nodeId === currentNode.nodeId) return prev;
         return [...prev, { nodeId: currentNode.nodeId, speaker: currentNode.content.speaker, text: currentNode.content.text }];
       });
 
-      // 变量增减逻辑
+      // 2. 变量增减逻辑
       const varChangeStr = currentNode.variableChange;
       if (varChangeStr) {
         const [key, valStr] = varChangeStr.split(':');
@@ -43,7 +45,7 @@ function GameContent() {
         }
       }
 
-      // 音乐播放逻辑（保持当前音乐，除非本节点指定了新 BGM）
+      // 3. 音乐播放逻辑
       if (currentNode.bgmUrl && audioRef.current) {
         if (audioRef.current.src !== currentNode.bgmUrl) {
           audioRef.current.src = currentNode.bgmUrl;
@@ -53,19 +55,24 @@ function GameContent() {
     }
   }, [currentNode]);
 
+  // 最核心的推进逻辑（防卡死）
   const handleNext = () => {
     if (activePanel !== 'none') return;
     if (isTyping) {
-      setIsTyping(false);
+      setIsTyping(false); // 如果正在打字，先瞬间全显
       return;
     }
+    
+    // 如果当前节点有选项，玩家必须点击选项推进，点击屏幕不生效
+    if (currentNode?.choices && currentNode.choices.length > 0) {
+      return; 
+    }
+
     if (currentNode?.nextNodeId) {
-      setNodeId(currentNode.nextNodeId);
+      setNodeId(currentNode.nextNodeId); // 走向下一节点
     } else {
-      // 既没有下一节点，也没有选项，判定为走到死胡同，触发结局面板
-      if (currentNode?.choices.length === 0) {
-        setActivePanel('ending');
-      }
+      // 既没有下一节点，也没有选项，说明走到了终点，触发结局面板
+      setActivePanel('ending');
     }
   };
 
@@ -78,7 +85,7 @@ function GameContent() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentNode, isTyping, activePanel]);
 
-  if (!project || !currentNode) return <div style={{ color: 'white' }}>没有找到剧情数据，请先在编辑器保存。</div>;
+  if (!project || !currentNode) return <div style={{ color: 'white', padding: '50px' }}>没有找到剧情数据，请先在编辑器保存。</div>;
 
   const currentBg = currentNode.backgroundUrl || project.assets.backgrounds[0]?.url || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1920';
   const shakeClass = currentNode.content.effects.shake ? 'screen-shake' : '';
@@ -125,9 +132,11 @@ function GameContent() {
         </div>
       )}
 
-      {/* 这里的 onSelect 直接调用 setNodeId，实现选项跳转闭环 */}
       {visibleChoices.length > 0 && !settings.isImmersive && (
-        <ChoiceOverlay choices={visibleChoices} onSelect={(nextId) => { if(nextId) setNodeId(nextId); }} />
+        <ChoiceOverlay choices={visibleChoices} onSelect={(nextId) => { 
+          if(nextId) setNodeId(nextId); 
+          else alert("该选项没有配置跳转目标！"); // 防止选项没配置目标导致卡死
+        }} />
       )}
 
       {activePanel === 'settings' && <SettingsPanel settings={settings} updateSetting={updateSetting} onClose={() => setActivePanel('none')} />}
@@ -135,9 +144,9 @@ function GameContent() {
       {activePanel === 'history' && <HistoryModal history={historyLogs} onClose={() => setActivePanel('none')} />}
       {activePanel === 'collection' && <CollectionModal onClose={() => setActivePanel('none')} />}
       
-      {/* 新增：走到终点显示结算面板 */}
+      {/* 结局面板 */}
       {activePanel === 'ending' && (
-        <div className="settings-panel" style={{ textAlign: 'center', width: '400px' }}>
+        <div className="settings-panel" style={{ textAlign: 'center', width: '400px', zIndex: 999 }}>
           <h2>🎉 剧情结束</h2>
           <p style={{ margin: '20px 0', color: '#aaa' }}>你已经看完了当前所有可用剧情。</p>
           <button onClick={() => window.location.reload()} style={{ padding: '10px 20px', cursor: 'pointer', marginTop: '10px' }}>重新开始</button>
