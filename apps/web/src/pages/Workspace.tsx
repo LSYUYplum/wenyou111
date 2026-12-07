@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { supabase } from '../api/client';
 import { useAuthStore } from '../store/auth';
 
 export default function Workspace() {
@@ -9,9 +9,17 @@ export default function Workspace() {
 
   const fetchWorks = async () => {
     try {
-      const res = await api.get('/works/mine');
-      setWorks(res.data);
-    } catch (e) {}
+      // 从 Supabase 获取当前用户的作品
+      const { data, error } = await supabase
+        .from('works')
+        .select('*')
+        .order('created_at', { ascending: false });
+      
+      if (error) throw error;
+      setWorks(data || []);
+    } catch (e: any) {
+      console.error('获取作品失败:', e.message);
+    }
   };
 
   useEffect(() => { fetchWorks(); }, []);
@@ -19,10 +27,17 @@ export default function Workspace() {
   const createWork = async () => {
     if (!title) return alert('请输入作品名');
     try {
-      await api.post('/works', { title });
+      // 向 Supabase 插入新作品
+      const { error } = await supabase
+        .from('works')
+        .insert([{ title, author_id: user?.id }]);
+      
+      if (error) throw error;
       setTitle('');
       fetchWorks();
-    } catch (e) { alert('创建失败'); }
+    } catch (e: any) { 
+      alert('创建失败: ' + e.message); 
+    }
   };
 
   return (
@@ -49,7 +64,7 @@ export default function Workspace() {
         {works.map(w => (
           <div key={w.id} style={{ background: 'var(--panel-bg)', padding: '15px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
             <h3 style={{ marginBottom: '10px' }}>{w.title}</h3>
-            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '15px' }}>状态: {w.status}</p>
+            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '15px' }}>状态: 已发布</p>
             <div style={{ display: 'flex', gap: '10px' }}>
               <button className="btn" style={{ flex: 1, fontSize: '14px' }}>编辑</button>
               <button className="btn secondary" style={{ flex: 1, fontSize: '14px' }}>试玩</button>
