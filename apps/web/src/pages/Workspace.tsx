@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../api/client';
 import { useAuthStore } from '../store/auth';
 
 export default function Workspace() {
@@ -7,37 +6,36 @@ export default function Workspace() {
   const [title, setTitle] = useState('');
   const { user, logout } = useAuthStore();
 
-  const fetchWorks = async () => {
-    try {
-      // 从 Supabase 获取当前用户的作品
-      const { data, error } = await supabase
-        .from('works')
-        .select('*')
-        .order('created_at', { ascending: false });
-      
-      if (error) throw error;
-      setWorks(data || []);
-    } catch (e: any) {
-      console.error('获取作品失败:', e.message);
-    }
+  useEffect(() => {
+    const allWorks = JSON.parse(localStorage.getItem('mock_works') || '[]');
+    const myWorks = allWorks.filter((w: any) => w.author_id === user?.id);
+    setWorks(myWorks);
+  }, [user]);
+
+  const createWork = () => {
+    if (!title) return alert('请输入作品名');
+    const allWorks = JSON.parse(localStorage.getItem('mock_works') || '[]');
+    const newWork = { 
+      id: Date.now().toString(), 
+      title, 
+      author_id: user?.id,
+      content: "这里是你写的剧情内容..." // 假装这是你写的剧情数据
+    };
+    allWorks.push(newWork);
+    localStorage.setItem('mock_works', JSON.stringify(allWorks));
+    setWorks(allWorks.filter((w: any) => w.author_id === user?.id));
+    setTitle('');
   };
 
-  useEffect(() => { fetchWorks(); }, []);
-
-  const createWork = async () => {
-    if (!title) return alert('请输入作品名');
-    try {
-      // 向 Supabase 插入新作品
-      const { error } = await supabase
-        .from('works')
-        .insert([{ title, author_id: user?.id }]);
-      
-      if (error) throw error;
-      setTitle('');
-      fetchWorks();
-    } catch (e: any) { 
-      alert('创建失败: ' + e.message); 
-    }
+  // 新增：导出作品功能
+  const exportWork = (work: any) => {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(work));
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute("href", dataStr);
+    downloadAnchorNode.setAttribute("download", `${work.title}.json`);
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
   };
 
   return (
@@ -64,10 +62,9 @@ export default function Workspace() {
         {works.map(w => (
           <div key={w.id} style={{ background: 'var(--panel-bg)', padding: '15px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
             <h3 style={{ marginBottom: '10px' }}>{w.title}</h3>
-            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '15px' }}>状态: 已发布</p>
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button className="btn" style={{ flex: 1, fontSize: '14px' }}>编辑</button>
-              <button className="btn secondary" style={{ flex: 1, fontSize: '14px' }}>试玩</button>
+            <div style={{ display: 'flex', gap: '10px', flexDirection: 'column' }}>
+              <button className="btn" style={{ fontSize: '14px' }}>去编辑</button>
+              <button className="btn secondary" style={{ fontSize: '14px' }} onClick={() => exportWork(w)}>导出发给朋友</button>
             </div>
           </div>
         ))}
