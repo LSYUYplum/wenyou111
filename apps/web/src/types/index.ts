@@ -29,7 +29,9 @@ export interface Node {
   overrides: {
     dialogOpacity: number | null;
   };
-  backgroundUrl?: string; // <--- 补充的这一行：用于绑定节点背景
+  backgroundUrl?: string;
+  variableChange?: string; // <--- 新增：变量调整（如 "理智:-5"）
+  bgmUrl?: string;         // <--- 新增：音乐链接
 }
 
 // 章节
@@ -104,7 +106,7 @@ export const createDefaultProject = (): VNProject => ({
           nextNodeId: null,
           choices: [],
           overrides: { dialogOpacity: null },
-          backgroundUrl: "" // 默认空字符串
+          backgroundUrl: ""
         }
       ]
     }
