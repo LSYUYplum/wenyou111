@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import EditorPage from './pages/Editor';
 import PlayerPage from './pages/Player';
-import './styles/themes.css'; // 补全：引入全局主题
 import './styles/reset.css';  // 建议你新建一个reset.css清空默认边距
 
 function App() {
