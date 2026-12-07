@@ -3,11 +3,14 @@ import React, { useState, useEffect } from 'react';
 import { VNProject, Node, createDefaultProject } from '../../types';
 import { StorageManager } from '../../utils/storage';
 import { ImageUtils } from '../../utils/image';
+import ToolbarExtras from '../../components/Editor/ToolbarExtras';
+import EndingManager from '../../components/Editor/EndingManager';
 import '../../styles/editor.css';
 
 export default function EditorPage() {
   const [project, setProject] = useState<VNProject>(() => StorageManager.loadProject() || createDefaultProject());
   const [currentNodeId, setCurrentNodeId] = useState<string>('node_start');
+  const [showEndingModal, setShowEndingModal] = useState(false);
 
   const currentNode = project.chapters[0].nodes.find(n => n.nodeId === currentNodeId);
 
@@ -19,31 +22,16 @@ export default function EditorPage() {
       const targetNode = newProject.chapters[0].nodes.find((n: Node) => n.nodeId === currentNodeId);
       if (targetNode) {
         if (field === 'backgroundUrl') {
-          // @ts-ignore
           targetNode.backgroundUrl = value;
         } else {
-          // @ts-ignore
-          targetNode.content[field] = value;
+          targetNode.content = { ...targetNode.content, [field]: value };
         }
       }
       return newProject;
     });
   };
 
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      StorageManager.importProjectJSON(file, (err, data) => {
-        if (err) alert('导入失败');
-        else {
-          setProject(data!);
-          setCurrentNodeId(data!.chapters[0].nodes[0].nodeId);
-          alert('导入成功！');
-        }
-      });
-    }
-  };
-
+  // 处理素材上传
   const handleUploadBg = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -60,15 +48,16 @@ export default function EditorPage() {
     <div className="editor-layout">
       <header className="editor-header">
         <div style={{ fontWeight: 'bold' }}>文游工坊</div>
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <input type="file" accept=".json" onChange={handleImport} style={{ display: 'none' }} id="import-json" />
-          <label htmlFor="import-json" style={{ padding: '6px 12px', background: '#eee', borderRadius: '4px', cursor: 'pointer' }}>导入 JSON</label>
-          <button onClick={() => StorageManager.exportProjectJSON(project)}>导出 JSON</button>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          {/* 接入全局搜索与批量操作 */}
+          <ToolbarExtras project={project} onSelectNode={setCurrentNodeId} onUpdateProject={setProject} />
+          
+          <button onClick={() => setShowEndingModal(true)} style={{ padding: '6px 12px', cursor: 'pointer' }}>🏁 结局管理</button>
+          <button onClick={() => StorageManager.exportProjectJSON(project)} style={{ padding: '6px 12px', cursor: 'pointer' }}>导出 JSON</button>
         </div>
       </header>
 
       <main className="editor-main">
-        {/* 左侧剧情树 */}
         <aside className="sidebar-left">
           <h3>第一章</h3>
           {project.chapters[0].nodes.map(node => (
@@ -87,7 +76,6 @@ export default function EditorPage() {
           }}>+ 新建节点</button>
         </aside>
 
-        {/* 中间画布 */}
         <section className="canvas-area">
           {currentNode && (
             <div>
@@ -99,8 +87,6 @@ export default function EditorPage() {
                 <label>文本内容</label>
                 <textarea className="form-control" value={currentNode.content.text} onChange={(e) => updateNodeData('text', e.target.value)} />
               </div>
-              
-              {/* 新增：场景背景绑定 */}
               <div className="form-group">
                 <label>场景背景 (当前节点覆盖)</label>
                 <select className="form-control" onChange={(e) => updateNodeData('backgroundUrl', e.target.value)}>
@@ -114,20 +100,20 @@ export default function EditorPage() {
           )}
         </section>
 
-        {/* 右侧素材面板 */}
-        <aside className="sidebar-right" style={{ width: '300px', background: '#fff', borderLeft: '1px solid #e1e4e8', padding: '15px', overflowY: 'auto' }}>
+        <aside className="sidebar-right" style={{ width: '250px', background: '#fff', borderLeft: '1px solid #e1e4e8', padding: '15px', overflowY: 'auto' }}>
           <h3>素材库</h3>
-          <div style={{ marginTop: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '10px', fontWeight: 'bold' }}>背景图管理</label>
-            <input type="file" accept="image/*" onChange={handleUploadBg} />
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '10px' }}>
-              {project.assets.backgrounds.map((bg: any, i: number) => (
-                <img key={i} src={bg.url} alt="bg" style={{ width: '80px', height: '45px', objectFit: 'cover', borderRadius: '4px' }} />
-              ))}
-            </div>
+          <input type="file" accept="image/*" onChange={handleUploadBg} />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '10px' }}>
+            {project.assets.backgrounds.map((bg: any, i: number) => (
+              <img key={i} src={bg.url} alt="bg" style={{ width: '80px', height: '45px', objectFit: 'cover', borderRadius: '4px' }} />
+            ))}
           </div>
         </aside>
       </main>
+
+      {showEndingModal && (
+        <EndingManager project={project} onUpdate={setProject} onClose={() => setShowEndingModal(false)} />
+      )}
     </div>
   );
 }
