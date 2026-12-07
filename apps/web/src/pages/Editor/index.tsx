@@ -24,6 +24,8 @@ export default function EditorPage() {
         if (field === 'backgroundUrl' || field === 'variableChange' || field === 'bgmUrl') {
           // @ts-ignore
           targetNode[field] = value;
+        } else if (field === 'choices') {
+          targetNode.choices = value;
         } else {
           targetNode.content = { ...targetNode.content, [field]: value };
         }
@@ -85,8 +87,9 @@ export default function EditorPage() {
                 <label>文本内容</label>
                 <textarea className="form-control" value={currentNode.content.text} onChange={(e) => updateNodeData('text', e.target.value)} />
               </div>
+              
               <div className="form-group">
-                <label>下一步跳转 (直接相连)</label>
+                <label>下一步跳转 (直接相连，如有选项则此项失效)</label>
                 <select className="form-control" value={currentNode.nextNodeId || ''} onChange={(e) => {
                   setProject(prev => {
                     const newProject = JSON.parse(JSON.stringify(prev));
@@ -101,10 +104,12 @@ export default function EditorPage() {
                   ))}
                 </select>
               </div>
+
               <div className="form-group">
                 <label>变量调整 (格式: 变量名:数值)</label>
                 <input className="form-control" placeholder="例如：理智值:-5" value={currentNode.variableChange || ''} onChange={(e) => updateNodeData('variableChange', e.target.value)} />
               </div>
+
               <div className="form-group">
                 <label>背景音乐 (BGM)</label>
                 <select className="form-control" value={currentNode.bgmUrl || ''} onChange={(e) => updateNodeData('bgmUrl', e.target.value)}>
@@ -114,6 +119,7 @@ export default function EditorPage() {
                   ))}
                 </select>
               </div>
+
               <div className="form-group">
                 <label>场景背景</label>
                 <select className="form-control" value={currentNode.backgroundUrl || ''} onChange={(e) => updateNodeData('backgroundUrl', e.target.value)}>
@@ -123,6 +129,7 @@ export default function EditorPage() {
                   ))}
                 </select>
               </div>
+
               <div className="form-group">
                 <label>选项分支系统</label>
                 {currentNode.choices.map((c, idx) => (
