@@ -1,13 +1,13 @@
 // apps/web/src/store/GameStateContext.tsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import { VNProject } from '../types';
 
 interface GameState {
-  variables: Record<string, any>; // 变量字典，如 { affection: 50, money: 100 }
-  inventory: string[];            // 背包道具
-  currentTime: string;            // 游戏内时间
-  currentNodeId: string;          // 当前节点
-  history: string[];              // 进度回溯栈
+  variables: Record<string, any>;
+  inventory: string[];
+  currentTime: string;
+  currentNodeId: string;
+  history: string[];
 }
 
 interface GameContextType {
@@ -20,39 +20,37 @@ interface GameContextType {
   rollback: () => void;
 }
 
-const defaultState: GameState = {
-  variables: {},
-  inventory: [],
-  currentTime: '第1天 上午',
-  currentNodeId: 'node_start',
-  history: [],
-};
-
 const GameContext = createContext<GameContextType | null>(null);
 
 export const GameStateProvider = ({ children, project }: { children: React.ReactNode, project: VNProject | null }) => {
   const [state, setState] = useState<GameState>(() => {
-    // 功能45：多周目继承（如果本地有上周目数据，则读取初始变量）
-    const inherited = localStorage.getItem('vn_inherited_vars');
-    return { ...defaultState, variables: inherited ? JSON.parse(inherited) : {} };
+    // 默认从项目里读取初始变量
+    const initialVars: Record<string, any> = {};
+    project?.variables.forEach(v => {
+      initialVars[v.name] = v.initialValue;
+    });
+
+    return {
+      variables: initialVars,
+      inventory: [],
+      currentTime: '第1天 上午',
+      currentNodeId: 'node_start',
+      history: [],
+    };
   });
 
-  // 功能5：更新变量
   const updateVariable = (key: string, value: any) => {
     setState(prev => ({ ...prev, variables: { ...prev.variables, [key]: value } }));
   };
 
-  // 功能42：时间推进
   const changeTime = (newTime: string) => {
     setState(prev => ({ ...prev, currentTime: newTime }));
   };
 
-  // 节点跳转并记录历史（功能49）
   const setNodeId = (id: string) => {
     setState(prev => ({ ...prev, history: [...prev.history, prev.currentNodeId], currentNodeId: id }));
   };
 
-  // 功能49：进度回溯
   const rollback = () => {
     if (state.history.length > 0) {
       const prevNode = state.history[state.history.length - 1];
@@ -60,7 +58,6 @@ export const GameStateProvider = ({ children, project }: { children: React.React
     }
   };
 
-  // 功能47、48：存档与读档
   const saveGame = (slotId: string) => {
     const saveData = { ...state, timestamp: Date.now() };
     localStorage.setItem(`vn_save_${slotId}`, JSON.stringify(saveData));
@@ -70,8 +67,7 @@ export const GameStateProvider = ({ children, project }: { children: React.React
   const loadGame = (slotId: string) => {
     const data = localStorage.getItem(`vn_save_${slotId}`);
     if (data) {
-      const parsed = JSON.parse(data);
-      setState(parsed);
+      setState(JSON.parse(data));
       alert(`已读取存档位 ${slotId}`);
     }
   };
