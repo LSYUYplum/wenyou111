@@ -87,7 +87,6 @@ export default function EditorPage() {
                 <textarea className="form-control" value={currentNode.content.text} onChange={(e) => updateNodeData('text', e.target.value)} />
               </div>
 
-              {/* 新增：变量增减控制 */}
               <div className="form-group">
                 <label>变量调整 (格式: 变量名:数值，如 理智值:-5)</label>
                 <input 
@@ -98,7 +97,6 @@ export default function EditorPage() {
                 />
               </div>
 
-              {/* 新增：BGM 选择 */}
               <div className="form-group">
                 <label>背景音乐 (BGM)</label>
                 <select 
@@ -126,20 +124,87 @@ export default function EditorPage() {
                   ))}
                 </select>
               </div>
+
+              <div className="form-group">
+                <label>选项分支</label>
+                {currentNode.choices.map((c, idx) => (
+                  <div key={idx} style={{ display: 'flex', gap: '5px', marginBottom: '5px' }}>
+                    <input className="form-control" placeholder="选项文案" value={c.text} onChange={(e) => {
+                      const newC = [...currentNode.choices];
+                      newC[idx].text = e.target.value;
+                      updateNodeData('choices', newC);
+                    }} />
+                    <input className="form-control" placeholder="条件(如 理智值>50)" value={c.condition || ''} onChange={(e) => {
+                      const newC = [...currentNode.choices];
+                      newC[idx].condition = e.target.value;
+                      updateNodeData('choices', newC);
+                    }} />
+                  </div>
+                ))}
+                <button onClick={() => {
+                  updateNodeData('choices', [...currentNode.choices, { text: '新选项', nextNodeId: '', condition: '' }]);
+                }} style={{ marginTop: '10px', cursor: 'pointer' }}>+ 添加选项</button>
+              </div>
             </div>
           )}
         </section>
 
-        <aside className="sidebar-right" style={{ width: '250px', background: '#fff', borderLeft: '1px solid #e1e4e8', padding: '15px', overflowY: 'auto' }}>
+        <aside className="sidebar-right" style={{ width: '300px', background: '#fff', borderLeft: '1px solid #e1e4e8', padding: '15px', overflowY: 'auto' }}>
           <h3>素材库</h3>
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>上传背景</label>
+          
+          <div style={{ marginBottom: '20px', paddingBottom: '15px', borderBottom: '1px solid #eee' }}>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>上传背景</label>
             <input type="file" accept="image/*" onChange={handleUploadBg} />
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '10px' }}>
+              {project.assets.backgrounds.map((bg: any, i: number) => (
+                <img key={i} src={bg.url} alt="bg" style={{ width: '80px', height: '45px', objectFit: 'cover', borderRadius: '4px' }} />
+              ))}
+            </div>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-            {project.assets.backgrounds.map((bg: any, i: number) => (
-              <img key={i} src={bg.url} alt="bg" style={{ width: '80px', height: '45px', objectFit: 'cover', borderRadius: '4px' }} />
-            ))}
+
+          <div style={{ marginBottom: '20px', paddingBottom: '15px', borderBottom: '1px solid #eee' }}>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>上传 BGM</label>
+            <input type="file" accept="audio/*" onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                  setProject(prev => {
+                    const newProject = JSON.parse(JSON.stringify(prev));
+                    newProject.assets.bgms.push({ name: file.name, url: ev.target?.result });
+                    return newProject;
+                  });
+                };
+                reader.readAsDataURL(file);
+              }
+            }} />
+            <ul style={{ paddingLeft: '20px', marginTop: '10px', fontSize: '14px' }}>
+              {project.assets.bgms.map((bgm: any, i: number) => (
+                <li key={i}>{bgm.name}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>全局变量系统</label>
+            <button onClick={() => {
+              const varName = prompt("请输入变量名称（如：理智值）：");
+              if (varName) {
+                setProject(prev => {
+                  const newProject = JSON.parse(JSON.stringify(prev));
+                  newProject.variables.push({ id: `v_${Date.now()}`, name: varName, type: 'number', initialValue: 100 });
+                  return newProject;
+                });
+              }
+            }} style={{ padding: '4px 8px', cursor: 'pointer', marginBottom: '10px' }}>+ 新建变量</button>
+            <div style={{ fontSize: '14px', color: '#666' }}>
+              {project.variables.map(v => (
+                <div key={v.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
+                  <span>{v.name}</span>
+                  <span>初始: {v.initialValue}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </aside>
       </main>
