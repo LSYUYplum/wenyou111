@@ -29,6 +29,7 @@ export interface Node {
   overrides: {
     dialogOpacity: number | null;
   };
+  backgroundUrl?: string; // <--- 补充的这一行：用于绑定节点背景
 }
 
 // 章节
@@ -52,6 +53,13 @@ export interface VNVariable {
   initialValue: any;
 }
 
+// 素材库结构定义
+export interface VNAssets {
+  characters: any[]; 
+  backgrounds: { id: string; url: string }[];
+  bgms: any[];
+}
+
 // 整个项目的数据模型
 export interface VNProject {
   projectId: string;
@@ -59,11 +67,7 @@ export interface VNProject {
   version: string;
   settings: ProjectSettings;
   variables: VNVariable[];
-  assets: {
-    characters: any[];
-    backgrounds: any[];
-    bgms: any[];
-  };
+  assets: VNAssets;
   chapters: Chapter[];
 }
 
@@ -99,7 +103,8 @@ export const createDefaultProject = (): VNProject => ({
           },
           nextNodeId: null,
           choices: [],
-          overrides: { dialogOpacity: null }
+          overrides: { dialogOpacity: null },
+          backgroundUrl: "" // 默认空字符串
         }
       ]
     }
