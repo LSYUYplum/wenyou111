@@ -7,52 +7,32 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [nickname, setNickname] = useState('');
-  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const setAuth = useAuthStore((s) => s.setAuth);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    try {
-      // 这里的 URL 和 Key 就是你之前配置的
-      const url = isLogin 
-        ? 'https://izrnujxktewxcjobfqe.supabase.co/auth/v1/token?grant_type=password'
-        : 'https://izrnujxktewxcjobfqe.supabase.co/auth/v1/signup';
-      
-      const payload = isLogin 
-        ? { email, password } 
-        : { email, password, data: { nickname } };
+    
+    // 纯本地注册登录，不走任何网络请求
+    const users = JSON.parse(localStorage.getItem('mock_users') || '[]');
 
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': 'sb_publishable_KEEf-fVcWT9ikxLAu_5-6A_5KK85vWR' // 你的 Publishable Key
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.msg || data.message || '操作失败');
-
-      if (isLogin) {
-        // 登录成功，保存状态并跳转
-        setAuth(data.access_token, {
-          id: data.user.id,
-          email: data.user.email,
-          nickname: data.user.user_metadata?.nickname || '玩家',
-          role: 'USER'
-        });
+    if (isLogin) {
+      const user = users.find((u: any) => u.email === email && u.password === password);
+      if (user) {
+        setAuth('fake-token', user);
         navigate('/');
       } else {
-        alert('注册成功，请直接登录！');
-        setIsLogin(true);
+        alert('邮箱或密码错误');
       }
-    } catch (err: any) {
-      alert(err.message || '操作失败，请检查网络');
-    } finally {
-      setLoading(false);
+    } else {
+      if (users.find((u: any) => u.email === email)) {
+        return alert('该邮箱已注册');
+      }
+      const newUser = { id: Date.now().toString(), email, password, nickname };
+      users.push(newUser);
+      localStorage.setItem('mock_users', JSON.stringify(users));
+      alert('注册成功，请登录！');
+      setIsLogin(true);
     }
   };
 
@@ -67,8 +47,8 @@ export default function Login() {
         {!isLogin && (
           <input type="text" placeholder="昵称" value={nickname} onChange={e => setNickname(e.target.value)} required />
         )}
-        <button type="submit" className="btn" disabled={loading} style={{ marginTop: '10px' }}>
-          {loading ? '处理中...' : (isLogin ? '登录' : '注册')}
+        <button type="submit" className="btn" style={{ marginTop: '10px' }}>
+          {isLogin ? '登录' : '注册'}
         </button>
       </form>
       <div style={{ textAlign: 'center', marginTop: '20px' }}>
