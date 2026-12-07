@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../api/client';
+import { supabase } from '../api/client';
 import { useAuthStore } from '../store/auth';
 
 export default function Login() {
@@ -17,16 +17,32 @@ export default function Login() {
     setLoading(true);
     try {
       if (isLogin) {
-        const res = await api.post('/auth/login', { email, password });
-        setAuth(res.data.token, res.data.user);
+        // Supabase 登录
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        
+        // 保存登录状态
+        setAuth(data.session?.access_token || '', {
+          id: data.user?.id || '',
+          email: data.user?.email || '',
+          nickname: data.user?.user_metadata?.nickname || '玩家',
+          role: 'USER'
+        });
         navigate('/');
       } else {
-        await api.post('/auth/register', { email, password, nickname });
-        alert('注册成功，请登录（首个用户自动成为管理员）');
+        // Supabase 注册
+        const { data, error } = await supabase.auth.signUp({ 
+          email, 
+          password, 
+          options: { data: { nickname } } 
+        });
+        if (error) throw error;
+        
+        alert('注册成功，请直接登录！');
         setIsLogin(true);
       }
     } catch (err: any) {
-      alert(err.response?.data?.message || '操作失败');
+      alert(err.message || '操作失败，请检查网络');
     } finally {
       setLoading(false);
     }
