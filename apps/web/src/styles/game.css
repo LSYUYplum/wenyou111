@@ -1,7 +1,9 @@
 /* apps/web/src/styles/game.css */
+
+/* --- 全局基础样式 --- */
 body {
   margin: 0;
-  overflow: hidden; /* 防止出现滚动条 */
+  overflow: hidden;
 }
 
 .game-container {
@@ -24,7 +26,7 @@ body {
   z-index: 1;
 }
 
-/* 功能16：底部磨砂对话框 */
+/* --- 功能16：底部极简磨砂对话框 --- */
 .dialogue-box {
   position: relative;
   z-index: 10;
@@ -34,33 +36,37 @@ body {
   margin-bottom: 30px;
   margin-bottom: calc(30px + env(safe-area-inset-bottom)); /* 功能55：适配手机底部安全区 */
   padding: 30px;
-  background: rgba(20, 20, 20, 0.75); /* 极简半透明黑底 */
+  background: rgba(20, 20, 20, 0.75); /* 默认半透明黑底 */
   backdrop-filter: blur(10px); /* 磨砂玻璃效果 */
+  -webkit-backdrop-filter: blur(10px); /* 兼容 Safari */
   border-radius: 8px; /* 极简微圆角 */
   box-shadow: 0 4px 20px rgba(0,0,0,0.3);
   color: #eee;
-  font-size: 18px;
   line-height: 1.6;
+  transition: background-color 0.2s ease; /* 透明度切换动画 */
 }
 
+/* 说话人名字标签 */
 .speaker-name {
   position: absolute;
   top: -15px;
   left: 20px;
-  background: #333;
+  background: rgba(30, 30, 30, 0.9);
   color: #fff;
   padding: 4px 15px;
   border-radius: 4px;
   font-size: 14px;
   font-weight: bold;
+  backdrop-filter: blur(5px);
 }
 
+/* 对话文本 */
 .dialogue-text {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   letter-spacing: 1px;
 }
 
-/* 功能22：选项悬浮面板 */
+/* --- 功能22：选项悬浮面板 --- */
 .choice-overlay {
   position: absolute;
   top: 50%; left: 50%;
@@ -89,7 +95,7 @@ body {
   box-shadow: 0 6px 15px rgba(0,0,0,0.15);
 }
 
-/* 功能28：震动特效 */
+/* --- 功能28：镜头震动特效 --- */
 .screen-shake {
   animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
 }
@@ -100,3 +106,53 @@ body {
   30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
   40%, 60% { transform: translate3d(8px, 0, 0); }
 }
+
+/* --- 系统三新增样式 --- */
+
+/* 功能37：色弱模式（全局灰度滤镜） */
+.theme-colorblind {
+  filter: grayscale(80%);
+}
+
+/* 功能38：沉浸模式下极简文字 */
+.immersive-text {
+  position: absolute;
+  bottom: 10%;
+  width: 80%;
+  text-align: center;
+  color: white;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+  z-index: 10;
+}
+
+/* 右上角菜单按钮（呼出设置面板） */
+.top-right-menu {
+  position: absolute;
+  top: 20px; right: 20px;
+  z-index: 30;
+  font-size: 24px;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+.top-right-menu:hover { opacity: 1; }
+
+/* 功能32：设置面板样式 */
+.settings-panel {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(30, 30, 30, 0.95);
+  padding: 30px;
+  border-radius: 10px;
+  color: white;
+  z-index: 100;
+  width: 400px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+.setting-item {
+  margin-bottom: 15px;
+}
+.setting-item label { display: block; margin-bottom: 5px; }
+.setting-item input[type="range"] { width: 100%; }
