@@ -12,4 +12,7 @@ export default function App() {
       <Route path="/" element={token ? <Workspace /> : <Navigate to="/login" />} />
     </Routes>
   );
-}
+}import PlayGround from './pages/PlayGround';
+
+// 在 <Routes> 里面加上：
+<Route path="/playground" element={<PlayGround />} />
