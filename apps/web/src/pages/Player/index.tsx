@@ -5,38 +5,42 @@ import { StorageManager } from '../../utils/storage';
 import DialogueBox from '../../components/Game/DialogueBox';
 import ChoiceOverlay from '../../components/Game/ChoiceOverlay';
 import SettingsPanel from '../../components/Game/SettingsPanel';
+import HUD from '../../components/Game/HUD';
+import GameMenu from '../../components/Game/GameMenu';
 import { usePlayerSettings } from '../../hooks/usePlayerSettings';
+import { GameStateProvider, useGameState } from '../../store/GameStateContext';
 import '../../styles/game.css';
 
-export default function PlayerPage() {
+// 内部组件，用于消费 Context
+function GameContent() {
   const [project] = useState<VNProject | null>(StorageManager.loadProject());
-  const [currentNodeId, setCurrentNodeId] = useState<string>('node_start');
   const [isTyping, setIsTyping] = useState(false);
-  const [showSettings, setShowSettings] = useState(false); // 功能32：面板收起状态
+  const [activePanel, setActivePanel] = useState<'none' | 'settings' | 'menu'>('none');
 
-  const { settings, updateSetting } = usePlayerSettings(); // 获取玩家设置
+  const { state, setNodeId } = useGameState(); // 接入系统四的状态
+  const { settings, updateSetting } = usePlayerSettings();
 
-  const currentNode = project?.chapters[0].nodes.find(n => n.nodeId === currentNodeId);
+  const currentNode = project?.chapters[0].nodes.find(n => n.nodeId === state.currentNodeId);
 
   const handleNext = () => {
-    if (showSettings) return; // 面板打开时，点击屏幕不推进剧情
+    if (activePanel !== 'none') return;
     if (isTyping) {
       setIsTyping(false);
       return;
     }
     if (currentNode?.nextNodeId) {
-      setCurrentNodeId(currentNode.nextNodeId);
+      setNodeId(currentNode.nextNodeId); // 调用 Store 的方法跳转
     }
   };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space' || e.code === 'Enter') handleNext();
-      if (e.code === 'Escape') setShowSettings(prev => !prev); // ESC 呼出面板
+      if (e.code === 'Escape') setActivePanel(activePanel === 'none' ? 'settings' : 'none');
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentNode, isTyping, showSettings]);
+  }, [currentNode, isTyping, activePanel]);
 
   if (!project || !currentNode) return <div style={{ color: 'white' }}>没有找到剧情数据，请先在编辑器保存。</div>;
 
@@ -46,7 +50,9 @@ export default function PlayerPage() {
     <div className={`game-container ${shakeClass}`} onClick={handleNext}>
       <div className="bg-layer" style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1920")' }}></div>
 
-      {/* 功能38：全屏沉浸模式（隐藏设置按钮和对话框外壳，但保留文字） */}
+      {/* 功能44：左上角 HUD */}
+      <HUD />
+
       {!settings.isImmersive && (
         <>
           <DialogueBox 
@@ -56,36 +62,36 @@ export default function PlayerPage() {
             setIsTyping={setIsTyping} 
             settings={settings}
           />
-          {/* 右上角悬浮按钮（呼出设置面板） */}
-          <div className="top-right-menu" onClick={(e) => { e.stopPropagation(); setShowSettings(true); }}>
-             ⚙️
+          
+          <div className="top-right-menu" style={{ display: 'flex', gap: '15px' }}>
+            <span onClick={(e) => { e.stopPropagation(); setActivePanel('menu'); }}>📁</span>
+            <span onClick={(e) => { e.stopPropagation(); setActivePanel('settings'); }}>⚙️</span>
           </div>
         </>
       )}
 
-      {/* 沉浸模式下，只保留一行极简文字 */}
       {settings.isImmersive && (
         <div className="immersive-text" style={{ fontSize: `${settings.textSize}px` }}>
            {currentNode.content.text}
         </div>
       )}
 
-      {/* 选项面板 */}
       {currentNode.choices.length > 0 && !settings.isImmersive && (
-        <ChoiceOverlay 
-          choices={currentNode.choices} 
-          onSelect={(nextId) => setCurrentNodeId(nextId)} 
-        />
+        <ChoiceOverlay choices={currentNode.choices} onSelect={setNodeId} />
       )}
 
-      {/* 功能32：设置面板 */}
-      {showSettings && (
-        <SettingsPanel 
-          settings={settings} 
-          updateSetting={updateSetting} 
-          onClose={() => setShowSettings(false)} 
-        />
-      )}
+      {activePanel === 'settings' && <SettingsPanel settings={settings} updateSetting={updateSetting} onClose={() => setActivePanel('none')} />}
+      {activePanel === 'menu' && <GameMenu onClose={() => setActivePanel('none')} />}
     </div>
+  );
+}
+
+// 外层包裹 Provider
+export default function PlayerPage() {
+  const [project] = useState<VNProject | null>(StorageManager.loadProject());
+  return (
+    <GameStateProvider project={project}>
+      <GameContent />
+    </GameStateProvider>
   );
 }
