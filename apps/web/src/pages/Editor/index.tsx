@@ -1,5 +1,5 @@
 // apps/web/src/pages/Editor/index.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { VNProject, Node, createDefaultProject } from '../../types';
 import { StorageManager } from '../../utils/storage';
 import { ImageUtils } from '../../utils/image';
@@ -11,10 +11,33 @@ export default function EditorPage() {
   const [project, setProject] = useState<VNProject>(() => StorageManager.loadProject() || createDefaultProject());
   const [currentNodeId, setCurrentNodeId] = useState<string>('node_start');
   const [showEndingModal, setShowEndingModal] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const currentNode = project.chapters[0].nodes.find(n => n.nodeId === currentNodeId);
 
+  // 自动保存机制
   useEffect(() => { StorageManager.autoSaveProject(project); }, [project]);
+
+  // 手动保存
+  const handleManualSave = () => {
+    StorageManager.autoSaveProject(project);
+    alert('✅ 项目已手动保存到本地！');
+  };
+
+  // 导入 JSON
+  const handleImportJSON = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      StorageManager.importProjectJSON(file, (err, data) => {
+        if (err) alert('导入失败，文件格式错误');
+        else {
+          setProject(data!);
+          setCurrentNodeId(data!.chapters[0].nodes[0].nodeId);
+          alert('导入成功！');
+        }
+      });
+    }
+  };
 
   const updateNodeData = (field: string, value: any) => {
     setProject(prev => {
@@ -50,10 +73,22 @@ export default function EditorPage() {
     <div className="editor-layout">
       <header className="editor-header">
         <div style={{ fontWeight: 'bold' }}>文游工坊</div>
+        
+        {/* 顶部工具栏 */}
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
           <ToolbarExtras project={project} onSelectNode={setCurrentNodeId} onUpdateProject={setProject} />
+          
           <button onClick={() => setShowEndingModal(true)} style={{ padding: '6px 12px', cursor: 'pointer' }}>🏁 结局管理</button>
+          
+          <input type="file" accept=".json" onChange={handleImportJSON} style={{ display: 'none' }} ref={fileInputRef} />
+          <button onClick={() => fileInputRef.current?.click()} style={{ padding: '6px 12px', cursor: 'pointer' }}>导入 JSON</button>
+          
           <button onClick={() => StorageManager.exportProjectJSON(project)} style={{ padding: '6px 12px', cursor: 'pointer' }}>导出 JSON</button>
+          
+          {/* 新增：保存按钮 */}
+          <button onClick={handleManualSave} style={{ padding: '6px 12px', cursor: 'pointer', background: '#007bff', color: '#fff', border: 'none', borderRadius: '4px' }}>
+            💾 保存
+          </button>
         </div>
       </header>
 
@@ -89,7 +124,7 @@ export default function EditorPage() {
               </div>
               
               <div className="form-group">
-                <label>下一步跳转 (直接相连，如有选项则此项失效)</label>
+                <label>下一步跳转 (直接相连)</label>
                 <select className="form-control" value={currentNode.nextNodeId || ''} onChange={(e) => {
                   setProject(prev => {
                     const newProject = JSON.parse(JSON.stringify(prev));
@@ -156,7 +191,7 @@ export default function EditorPage() {
           )}
         </section>
 
-        <aside className="sidebar-right" style={{ background: '#fff', borderLeft: '1px solid #e1e4e8', padding: '15px', overflowY: 'auto' }}>
+        <aside className="sidebar-right" style={{ width: '300px', background: '#fff', borderLeft: '1px solid #e1e4e8', padding: '15px', overflowY: 'auto' }}>
           <h3>素材库</h3>
           <div style={{ marginBottom: '20px', paddingBottom: '15px', borderBottom: '1px solid #eee' }}>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>上传背景</label>
