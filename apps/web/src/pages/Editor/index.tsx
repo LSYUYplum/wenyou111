@@ -5,6 +5,7 @@ import { StorageManager } from '../../utils/storage';
 import { ImageUtils } from '../../utils/image';
 import ToolbarExtras from '../../components/Editor/ToolbarExtras';
 import EndingManager from '../../components/Editor/EndingManager';
+import LandscapePrompt from '../../components/Editor/LandscapePrompt'; // 引入横屏提示弹窗
 import '../../styles/editor.css';
 
 export default function EditorPage() {
@@ -15,16 +16,13 @@ export default function EditorPage() {
 
   const currentNode = project.chapters[0].nodes.find(n => n.nodeId === currentNodeId);
 
-  // 自动保存机制
   useEffect(() => { StorageManager.autoSaveProject(project); }, [project]);
 
-  // 手动保存
   const handleManualSave = () => {
     StorageManager.autoSaveProject(project);
     alert('✅ 项目已手动保存到本地！');
   };
 
-  // 导入 JSON
   const handleImportJSON = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -71,22 +69,23 @@ export default function EditorPage() {
 
   return (
     <div className="editor-layout">
+      {/* 渲染横屏提示弹窗 */}
+      <LandscapePrompt />
+
       <header className="editor-header">
         <div style={{ fontWeight: 'bold' }}>文游工坊</div>
         
-        {/* 顶部工具栏 */}
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', overflowX: 'auto', paddingBottom: '5px', flex: 1, marginLeft: '20px' }}>
           <ToolbarExtras project={project} onSelectNode={setCurrentNodeId} onUpdateProject={setProject} />
           
-          <button onClick={() => setShowEndingModal(true)} style={{ padding: '6px 12px', cursor: 'pointer' }}>🏁 结局管理</button>
+          <button onClick={() => setShowEndingModal(true)} style={{ padding: '6px 12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>🏁 结局管理</button>
           
           <input type="file" accept=".json" onChange={handleImportJSON} style={{ display: 'none' }} ref={fileInputRef} />
-          <button onClick={() => fileInputRef.current?.click()} style={{ padding: '6px 12px', cursor: 'pointer' }}>导入 JSON</button>
+          <button onClick={() => fileInputRef.current?.click()} style={{ padding: '6px 12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>导入 JSON</button>
           
-          <button onClick={() => StorageManager.exportProjectJSON(project)} style={{ padding: '6px 12px', cursor: 'pointer' }}>导出 JSON</button>
+          <button onClick={() => StorageManager.exportProjectJSON(project)} style={{ padding: '6px 12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>导出 JSON</button>
           
-          {/* 新增：保存按钮 */}
-          <button onClick={handleManualSave} style={{ padding: '6px 12px', cursor: 'pointer', background: '#007bff', color: '#fff', border: 'none', borderRadius: '4px' }}>
+          <button onClick={handleManualSave} style={{ padding: '6px 12px', cursor: 'pointer', background: '#007bff', color: '#fff', border: 'none', borderRadius: '4px', whiteSpace: 'nowrap' }}>
             💾 保存
           </button>
         </div>
@@ -191,7 +190,7 @@ export default function EditorPage() {
           )}
         </section>
 
-        <aside className="sidebar-right" style={{ width: '300px', background: '#fff', borderLeft: '1px solid #e1e4e8', padding: '15px', overflowY: 'auto' }}>
+        <aside className="sidebar-right">
           <h3>素材库</h3>
           <div style={{ marginBottom: '20px', paddingBottom: '15px', borderBottom: '1px solid #eee' }}>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>上传背景</label>
@@ -202,15 +201,25 @@ export default function EditorPage() {
             <input type="file" accept="audio/*" onChange={async (e) => {
               const file = e.target.files?.[0];
               if (file) {
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                  setProject(prev => {
-                    const newProject = JSON.parse(JSON.stringify(prev));
-                    newProject.assets.bgms.push({ name: file.name, url: ev.target?.result });
-                    return newProject;
-                  });
-                };
-                reader.readAsDataURL(file);
+                // 防闪退优化：限制音频大小 5MB
+                if (file.size > 5 * 1024 * 1024) {
+                  alert("音频文件过大，请不要超过 5MB！否则会导致浏览器卡死或闪退。");
+                  e.target.value = ''; 
+                  return;
+                }
+                try {
+                  const reader = new FileReader();
+                  reader.onload = (ev) => {
+                    setProject(prev => {
+                      const newProject = JSON.parse(JSON.stringify(prev));
+                      newProject.assets.bgms.push({ name: file.name, url: ev.target?.result });
+                      return newProject;
+                    });
+                  };
+                  reader.readAsDataURL(file);
+                } catch (err) {
+                  alert("读取音频失败，请重试");
+                }
               }
             }} />
           </div>
