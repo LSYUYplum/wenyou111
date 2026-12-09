@@ -27,7 +27,21 @@ export const StorageManager = {
     a.click();
   },
 
-  // 功能51/52：图片压缩并转 Base64 (返回 Promise)
+  // 功能53：导入 JSON（新增，解决报错的关键）
+  importProjectJSON: (file: File, callback: (err: Error | null, data: VNProject | null) => void) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const parsedData = JSON.parse(event.target?.result as string);
+        callback(null, parsedData);
+      } catch (error) {
+        callback(error as Error, null);
+      }
+    };
+    reader.readAsText(file);
+  },
+
+  // 功能51/52：图片压缩并转 Base64 (保留你之前写的名字)
   compressAndEncodeImage: (file: File, maxWidth: number = 1080, quality: number = 0.7): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -49,6 +63,8 @@ export const StorageManager = {
           canvas.height = height;
           const ctx = canvas.getContext('2d');
           if (ctx) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, width, height);
             ctx.drawImage(img, 0, 0, width, height);
             resolve(canvas.toDataURL('image/jpeg', quality));
           } else {
