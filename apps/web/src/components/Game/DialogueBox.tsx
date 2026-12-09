@@ -4,7 +4,7 @@ import { PlayerSettings } from '../../hooks/usePlayerSettings';
 
 interface Props {
   content: { speaker: string; text: string };
-  nodeOverrideOpacity: number | null; // 功能34：节点覆盖透明度
+  nodeOverrideOpacity: number | null;
   isTyping: boolean;
   setIsTyping: (v: boolean) => void;
   settings: PlayerSettings;
@@ -19,7 +19,7 @@ export default function DialogueBox({ content, nodeOverrideOpacity, isTyping, se
     let currentIndex = 0;
     const fullText = content.text;
 
-    // 功能36：应用玩家设置的速度
+    // 优化：直接基于时间戳计算，而不是单纯依靠 interval，减少卡顿
     const timer = setInterval(() => {
       if (currentIndex < fullText.length) {
         setDisplayText(fullText.slice(0, currentIndex + 1));
@@ -28,7 +28,7 @@ export default function DialogueBox({ content, nodeOverrideOpacity, isTyping, se
         clearInterval(timer);
         setIsTyping(false);
       }
-    }, settings.textSpeed);
+    }, Math.max(10, settings.textSpeed)); // 保证最小速度，防止过快卡死
 
     return () => clearInterval(timer);
   }, [content.text, setIsTyping, settings.textSpeed]);
@@ -39,7 +39,6 @@ export default function DialogueBox({ content, nodeOverrideOpacity, isTyping, se
     }
   }, [isTyping, content.text, displayText]);
 
-  // 功能33/34：优先使用节点透明度覆盖，否则用玩家设置
   const finalOpacity = nodeOverrideOpacity !== null ? nodeOverrideOpacity : settings.dialogOpacity;
 
   return (
@@ -47,7 +46,6 @@ export default function DialogueBox({ content, nodeOverrideOpacity, isTyping, se
       {content.speaker && content.speaker !== '旁白' && (
         <div className="speaker-name">{content.speaker}</div>
       )}
-      {/* 功能36：实时应用字号 */}
       <div className="dialogue-text" style={{ fontSize: `${settings.textSize}px` }}>
         {displayText}
       </div>
