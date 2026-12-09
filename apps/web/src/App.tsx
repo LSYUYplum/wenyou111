@@ -3,12 +3,13 @@ import React, { useState } from 'react';
 import AuthPage from './pages/Auth';
 import EditorPage from './pages/Editor';
 import PlayerPage from './pages/Player';
-import { useLandscapeMode } from './hooks/useLandscapeMode'; // 引入横屏 Hook
-import './styles/themes.css';
+import { useLandscapeMode } from './hooks/useLandscapeMode';
+
+// 确保这里的路径和你 styles 文件夹下的文件名完全一致
+import './styles/themes.css'; 
 import './styles/reset.css';
 
 function App() {
-  // 启用全局横屏
   useLandscapeMode();
   
   const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('vn_token'));
@@ -20,7 +21,6 @@ function App() {
 
   return (
     <div data-theme="dark">
-      {/* 旋转提示遮罩层 */}
       <div className="landscape-prompt-overlay">
         <div className="landscape-prompt-content">
           <div className="rotate-icon">📱</div>
