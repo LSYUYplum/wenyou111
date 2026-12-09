@@ -189,4 +189,38 @@ body {
   display: flex;
   flex-direction: column;
   gap: 5px;
+}/* 追加到 apps/web/src/styles/game.css */
+
+/* 优化设置面板在手机横屏下的表现 */
+.settings-panel {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(30, 30, 30, 0.95);
+  padding: 20px;
+  border-radius: 10px;
+  color: white;
+  z-index: 100;
+  width: 90vw; /* 宽度自适应 */
+  max-width: 450px;
+  max-height: 85vh; /* 防止高度超出屏幕 */
+  overflow-y: auto; /* 内容过多时可滚动 */
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  backdrop-filter: blur(10px);
+}
+
+/* 优化选项按钮大小 */
+.choice-btn {
+  background: rgba(255, 255, 255, 0.9);
+  color: #333;
+  border: 1px solid #ccc;
+  padding: 12px 30px;
+  font-size: 15px;
+  border-radius: 30px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  max-width: 80vw; /* 防止文字过长撑破屏幕 */
+  white-space: normal; /* 允许换行 */
+  word-wrap: break-word;
 }
